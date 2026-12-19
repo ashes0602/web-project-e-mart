@@ -55,6 +55,31 @@ const createProduct = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: product });
 });
 
+const updateProduct = asyncHandler(async (req, res) => {
+  if (!req.user.vendor_id) throw new AppError('Vendor account required.', 403);
+  const product = await catalogService.updateProduct(
+    Number(req.params.id),
+    req.user.vendor_id,
+    { ...req.body, actorId: req.user.id }
+  );
+  res.json({ success: true, data: product });
+});
+
+const addVariant = asyncHandler(async (req, res) => {
+  if (!req.user.vendor_id) throw new AppError('Vendor account required.', 403);
+  const variant = await catalogService.addProductVariant(
+    Number(req.params.id),
+    req.user.vendor_id,
+    req.body
+  );
+  res.status(201).json({ success: true, data: variant });
+});
+
+const listActorVariants = asyncHandler(async (req, res) => {
+  const variants = await catalogService.listVariantsForActor(req.user);
+  res.json({ success: true, data: variants });
+});
+
 const uploadProductImages = asyncHandler(async (req, res) => {
   if (!req.user.vendor_id) throw new AppError('Vendor account required.', 403);
   const images = await catalogService.addProductImages(
@@ -100,6 +125,9 @@ module.exports = {
   listVendorOwnProducts,
   getProductDetail,
   createProduct,
+  updateProduct,
+  addVariant,
+  listActorVariants,
   uploadProductImages,
   updateVariant,
   moderateProduct,

@@ -10,6 +10,7 @@ const router = express.Router();
 router.get('/taxonomies', catalogController.getTaxonomies);
 router.get('/recommendations', optionalAuth, catalogController.getRecommendations);
 router.get('/vendor/mine', authenticate, authorizeRoles('vendor'), catalogController.listVendorOwnProducts);
+router.get('/variants/list', authenticate, authorizeRoles('vendor', 'admin', 'operations'), catalogController.listActorVariants);
 router.get('/', optionalAuth, catalogController.listProducts);
 router.get('/:idOrSlug', optionalAuth, catalogController.getProductDetail);
 
@@ -25,6 +26,20 @@ router.post(
     handleValidation,
   ],
   catalogController.createProduct
+);
+
+router.put(
+  '/:id',
+  authenticate,
+  authorizeRoles('vendor'),
+  catalogController.updateProduct
+);
+
+router.post(
+  '/:id/variants',
+  authenticate,
+  authorizeRoles('vendor'),
+  catalogController.addVariant
 );
 
 router.post(

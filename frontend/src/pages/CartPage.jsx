@@ -19,13 +19,14 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid" style={{ gridTemplateColumns: '1.6fr 0.85fr', alignItems: 'start' }}>
+        <div className="split-layout">
           <div className="card">
             {cart.items.map((item) => (
               <div
                 key={item.id}
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   gap: 16,
                   alignItems: 'center',
                   padding: '14px 0',

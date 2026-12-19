@@ -145,6 +145,18 @@ async function listProducts(filters = {}) {
             (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order ASC LIMIT 1) AS primary_image,
             (SELECT json_agg(json_build_object('id', t.id, 'name', t.name, 'slug', t.slug))
              FROM product_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.product_id = p.id) AS tags,
+            (SELECT json_agg(json_build_object(
+               'id', pv.id,
+               'sku', pv.sku,
+               'variant_name', pv.variant_name,
+               'attributes', pv.attributes,
+               'price', pv.price,
+               'stock_quantity', pv.stock_quantity,
+               'reserved_quantity', pv.reserved_quantity,
+               'low_stock_threshold', pv.low_stock_threshold,
+               'is_active', pv.is_active
+             ) ORDER BY pv.price ASC)
+             FROM product_variants pv WHERE pv.product_id = p.id) AS variants,
             (SELECT json_build_object(
                'flash_sale_item_id', fsi.id,
                'flash_price', fsi.flash_price,
@@ -384,6 +396,104 @@ async function updateVariantStockAndPrice(variantId, vendorId, { price, stock_qu
   return rows[0];
 }
 
+async function updateProduct(productId, vendorId, payload) {
+  return db.withTransaction(async (client) => {
+    const existing = await client.query(
+      `SELECT * FROM products WHERE id = $1 AND vendor_id = $2`,
+      [productId, vendorId]
+    );
+    if (!existing.rows.length) throw new AppError('Product not found or unauthorized.', 404);
+
+    const { rows } = await client.query(
+      `UPDATE products
+       SET title = COALESCE($1, title),
+           description = COALESCE($2, description),
+           category_id = COALESCE($3, category_id),
+           brand_id = COALESCE($4, brand_id),
+           is_active = COALESCE($5, is_active),
+           updated_at = NOW()
+       WHERE id = $6
+       RETURNING *`,
+      [
+        payload.title || null,
+        payload.description || null,
+        payload.category_id ? Number(payload.category_id) : null,
+        payload.brand_id ? Number(payload.brand_id) : null,
+        payload.is_active !== undefined ? Boolean(payload.is_active) : null,
+        productId,
+      ]
+    );
+
+    if (Array.isArray(payload.tag_ids)) {
+      await client.query(`DELETE FROM product_tags WHERE product_id = $1`, [productId]);
+      for (const tagId of payload.tag_ids) {
+        await client.query(
+          `INSERT INTO product_tags (product_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [productId, Number(tagId)]
+        );
+      }
+    }
+
+    await logAudit(
+      {
+        actorId: payload.actorId || null,
+        actorRole: 'vendor',
+        action: 'PRODUCT_UPDATED',
+        entityType: 'product',
+        entityId: productId,
+        newValues: { title: rows[0].title, is_active: rows[0].is_active },
+      },
+      client
+    );
+    return rows[0];
+  });
+}
+
+async function addProductVariant(productId, vendorId, variant) {
+  const prod = await db.query(`SELECT id FROM products WHERE id = $1 AND vendor_id = $2`, [
+    productId,
+    vendorId,
+  ]);
+  if (!prod.rows.length) throw new AppError('Product not found or unauthorized.', 404);
+
+  const { rows } = await db.query(
+    `INSERT INTO product_variants (product_id, sku, variant_name, attributes, price, compare_at_price, stock_quantity, low_stock_threshold)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING *`,
+    [
+      productId,
+      variant.sku,
+      variant.variant_name,
+      JSON.stringify(variant.attributes || {}),
+      Number(variant.price),
+      variant.compare_at_price ? Number(variant.compare_at_price) : null,
+      Number(variant.stock_quantity ?? 0),
+      Number(variant.low_stock_threshold ?? 5),
+    ]
+  );
+  return rows[0];
+}
+
+async function listVariantsForActor(actor) {
+  const params = [];
+  let whereSql = '';
+  if (actor.role === 'vendor') {
+    params.push(actor.vendor_id);
+    whereSql = 'WHERE p.vendor_id = $1';
+  }
+  const { rows } = await db.query(
+    `SELECT pv.id, pv.sku, pv.variant_name, pv.price, (pv.stock_quantity - pv.reserved_quantity)::int AS available_stock,
+            p.id AS product_id, p.title AS product_title, v.store_name
+     FROM product_variants pv
+     JOIN products p ON p.id = pv.product_id
+     JOIN vendors v ON v.id = p.vendor_id
+     ${whereSql}
+     ORDER BY p.title ASC, pv.price ASC`,
+    params
+  );
+  return rows;
+}
+
 async function moderateProduct({ productId, moderationStatus, note, actorId, actorRole }) {
   if (!['approved', 'rejected', 'flagged', 'pending'].includes(moderationStatus)) {
     throw new AppError('Invalid moderation status.', 400);
@@ -412,6 +522,9 @@ module.exports = {
   listProducts,
   getProductDetail,
   createProduct,
+  updateProduct,
+  addProductVariant,
+  listVariantsForActor,
   addProductImages,
   updateVariantStockAndPrice,
   moderateProduct,

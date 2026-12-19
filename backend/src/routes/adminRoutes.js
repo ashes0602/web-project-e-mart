@@ -25,4 +25,11 @@ router.patch('/coupons/:id/toggle', authorizeRoles('admin', 'vendor'), adminCont
 router.get('/users', authorizeRoles('admin'), adminController.listUsers);
 router.patch('/users/:id/toggle', authorizeRoles('admin'), adminController.toggleUserStatus);
 
+router.post('/categories', authorizeRoles('admin', 'operations'), adminController.createCategory);
+router.delete('/categories/:id', authorizeRoles('admin', 'operations'), adminController.deleteCategory);
+router.post('/brands', authorizeRoles('admin', 'operations'), adminController.createBrand);
+router.delete('/brands/:id', authorizeRoles('admin', 'operations'), adminController.deleteBrand);
+router.post('/tags', authorizeRoles('admin', 'operations'), adminController.createTag);
+router.delete('/tags/:id', authorizeRoles('admin', 'operations'), adminController.deleteTag);
+
 module.exports = router;

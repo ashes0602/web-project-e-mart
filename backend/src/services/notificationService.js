@@ -1,5 +1,11 @@
 const db = require('../config/db');
 
+let ioInstance = null;
+
+function setNotificationIO(io) {
+  ioInstance = io;
+}
+
 async function createNotification(
   { userId, type, title, message, link = null },
   client = db
@@ -11,7 +17,14 @@ async function createNotification(
      RETURNING *`,
     [userId, type, title, message, link]
   );
-  return rows[0];
+  const notification = rows[0];
+  if (ioInstance) {
+    ioInstance.to(`user:${userId}`).emit('notification:new', notification);
+    ioInstance.to(`user:${userId}`).emit('data:refresh', { type, link });
+    ioInstance.to('role:admin').emit('data:refresh', { type });
+    ioInstance.to('role:operations').emit('data:refresh', { type });
+  }
+  return notification;
 }
 
 async function notifyLowStockIfNeeded(variantId, client = db) {
@@ -42,6 +55,7 @@ async function notifyLowStockIfNeeded(variantId, client = db) {
 }
 
 module.exports = {
+  setNotificationIO,
   createNotification,
   notifyLowStockIfNeeded,
 };

@@ -142,7 +142,7 @@ export default function CheckoutPage() {
         </button>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: '1.45fr 0.95fr', alignItems: 'start' }}>
+      <div className="split-layout">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Shipping Address */}
           <div className="card">

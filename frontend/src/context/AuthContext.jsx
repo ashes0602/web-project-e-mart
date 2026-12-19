@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { apiFetch, getToken, setToken } from '../api/client';
+import { useToast } from './ToastContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { showToast } = useToast();
 
   async function refreshUser() {
     if (!getToken()) {
@@ -27,6 +30,26 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshUser();
   }, []);
+
+  // Global real-time Socket.IO listener for notifications & live page updates
+  useEffect(() => {
+    if (!user?.id || !getToken()) return undefined;
+    const socket = io('/', {
+      auth: { token: getToken() },
+      transports: ['websocket', 'polling'],
+    });
+
+    socket.on('notification:new', (notif) => {
+      showToast(`${notif.title}: ${notif.message}`, 'info');
+      window.dispatchEvent(new CustomEvent('marketsphere:notification', { detail: notif }));
+    });
+
+    socket.on('data:refresh', (payload) => {
+      window.dispatchEvent(new CustomEvent('marketsphere:live-update', { detail: payload }));
+    });
+
+    return () => socket.disconnect();
+  }, [user?.id, showToast]);
 
   async function login(email, password) {
     const res = await apiFetch('/auth/login', {

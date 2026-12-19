@@ -29,6 +29,9 @@ export default function OrdersPage() {
 
   useEffect(() => {
     loadOrders();
+    const onLive = () => loadOrders();
+    window.addEventListener('marketsphere:live-update', onLive);
+    return () => window.removeEventListener('marketsphere:live-update', onLive);
   }, []);
 
   async function handleCancel(vo) {

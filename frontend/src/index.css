@@ -198,6 +198,42 @@ img {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.split-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 0.95fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.split-layout-rev {
+  display: grid;
+  grid-template-columns: 0.9fr 1.5fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.desktop-only {
+  display: flex;
+}
+
 @media (max-width: 1024px) {
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -205,13 +241,56 @@ img {
   .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .catalog-layout {
+    grid-template-columns: 220px 1fr;
+    gap: 16px;
+  }
+  .split-layout,
+  .split-layout-rev {
+    grid-template-columns: 1fr;
+  }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
+  .container {
+    padding: 0 14px;
+  }
+  .page {
+    padding: 18px 0 48px;
+  }
   .grid-4,
   .grid-3,
   .grid-2 {
     grid-template-columns: 1fr;
+  }
+  .catalog-layout {
+    grid-template-columns: 1fr;
+  }
+  .mobile-only {
+    display: inline-flex;
+  }
+  .desktop-only {
+    display: none !important;
+  }
+  .hero-title {
+    font-size: 1.85rem !important;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+  }
+  .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .card {
+    padding: 16px;
   }
 }
 
@@ -372,6 +451,16 @@ table.table tr:hover td {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.mobile-drawer {
+  background: #ffffff;
+  border-top: 1px solid var(--border);
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-md);
 }
 
 .icon-btn {

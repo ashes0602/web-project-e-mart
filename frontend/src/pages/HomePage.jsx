@@ -12,19 +12,25 @@ export default function HomePage() {
   const [recommendations, setRecommendations] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
+    setApiError('');
     Promise.all([
-      apiFetch('/flash-sales/active').catch(() => ({ data: [] })),
-      apiFetch('/products/recommendations?limit=8').catch(() => ({ data: [] })),
-      apiFetch('/vendors?status=approved').catch(() => ({ data: [] })),
-      apiFetch('/products/taxonomies').catch(() => ({ data: { categories: [] } })),
-    ]).then(([fs, rec, ven, tax]) => {
-      setFlashSales(fs.data || []);
-      setRecommendations(rec.data || []);
-      setVendors(ven.data || []);
-      setCategories(tax.data?.categories || []);
-    });
+      apiFetch('/flash-sales/active'),
+      apiFetch('/products/recommendations?limit=8'),
+      apiFetch('/vendors?status=approved'),
+      apiFetch('/products/taxonomies'),
+    ])
+      .then(([fs, rec, ven, tax]) => {
+        setFlashSales(fs.data || []);
+        setRecommendations(rec.data || []);
+        setVendors(ven.data || []);
+        setCategories(tax.data?.categories || []);
+      })
+      .catch((err) => {
+        setApiError(err.message || 'Unable to connect to MarketSphere API server.');
+      });
   }, [user?.id]);
 
   return (
@@ -34,10 +40,10 @@ export default function HomePage() {
         style={{
           background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0284c7 100%)',
           color: '#fff',
-          padding: '56px 0',
+          padding: '44px 0',
         }}
       >
-        <div className="container" style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.9fr', gap: 32, alignItems: 'center' }}>
+        <div className="container hero-grid">
           <div>
             <span
               className="badge"
@@ -45,7 +51,7 @@ export default function HomePage() {
             >
               <Sparkles size={13} /> Multi-Vendor Marketplace & Order Fulfilment
             </span>
-            <h1 style={{ fontSize: '2.6rem', lineHeight: 1.12, margin: '0 0 16px', fontWeight: 800 }}>
+            <h1 className="hero-title" style={{ fontSize: '2.55rem', lineHeight: 1.12, margin: '0 0 16px', fontWeight: 800 }}>
               Shop verified independent sellers with real-time order tracking.
             </h1>
             <p style={{ fontSize: '1.05rem', color: '#cbd5e1', margin: '0 0 24px', maxWidth: 580 }}>
@@ -91,6 +97,11 @@ export default function HomePage() {
       </section>
 
       <div className="container page">
+        {apiError && (
+          <div className="card" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c', marginBottom: 20 }}>
+            <strong>Live API Connection Issue:</strong> {apiError}. Make sure the backend server is running on port 5000.
+          </div>
+        )}
         {/* Category Pills */}
         {categories.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 32 }}>

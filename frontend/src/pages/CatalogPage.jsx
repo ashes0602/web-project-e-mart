@@ -12,6 +12,7 @@ export default function CatalogPage() {
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const filters = {
     q: searchParams.get('q') || '',
@@ -68,16 +69,18 @@ export default function CatalogPage() {
 
   return (
     <div className="container page">
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '260px 1fr',
-          gap: 24,
-          alignItems: 'start',
-        }}
-      >
+      <div className="mobile-only" style={{ marginBottom: 12, width: '100%' }}>
+        <button
+          className="btn btn-secondary"
+          style={{ width: '100%' }}
+          onClick={() => setShowMobileFilters((s) => !s)}
+        >
+          <SlidersHorizontal size={16} /> {showMobileFilters ? 'Hide Filters' : 'Show Search & Filters'}
+        </button>
+      </div>
+      <div className="catalog-layout">
         {/* Filter Sidebar */}
-        <aside className="card">
+        <aside className={`card ${showMobileFilters ? '' : 'desktop-only'}`} style={{ flexDirection: 'column' }}>
           <div className="card-header">
             <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <SlidersHorizontal size={16} /> Filters

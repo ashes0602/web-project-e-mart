@@ -33,6 +33,9 @@ export default function OperationsDashboardPage() {
 
   useEffect(() => {
     loadAll();
+    const onLive = () => loadAll();
+    window.addEventListener('marketsphere:live-update', onLive);
+    return () => window.removeEventListener('marketsphere:live-update', onLive);
   }, []);
 
   async function moveOrder(voId, status) {

@@ -107,10 +107,68 @@ const toggleUserStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, data: rows[0] });
 });
 
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+const createCategory = asyncHandler(async (req, res) => {
+  const { name, description, parent_id } = req.body;
+  const slug = slugify(name);
+  const { rows } = await db.query(
+    `INSERT INTO categories (name, slug, parent_id, description)
+     VALUES ($1, $2, $3, $4) RETURNING *`,
+    [name.trim(), slug, parent_id ? Number(parent_id) : null, description || null]
+  );
+  res.status(201).json({ success: true, data: rows[0] });
+});
+
+const deleteCategory = asyncHandler(async (req, res) => {
+  await db.query(`DELETE FROM categories WHERE id = $1`, [Number(req.params.id)]);
+  res.json({ success: true });
+});
+
+const createBrand = asyncHandler(async (req, res) => {
+  const { name } = req.body;
+  const { rows } = await db.query(
+    `INSERT INTO brands (name, slug) VALUES ($1, $2) RETURNING *`,
+    [name.trim(), slugify(name)]
+  );
+  res.status(201).json({ success: true, data: rows[0] });
+});
+
+const deleteBrand = asyncHandler(async (req, res) => {
+  await db.query(`DELETE FROM brands WHERE id = $1`, [Number(req.params.id)]);
+  res.json({ success: true });
+});
+
+const createTag = asyncHandler(async (req, res) => {
+  const { name } = req.body;
+  const { rows } = await db.query(
+    `INSERT INTO tags (name, slug) VALUES ($1, $2) RETURNING *`,
+    [name.trim(), slugify(name)]
+  );
+  res.status(201).json({ success: true, data: rows[0] });
+});
+
+const deleteTag = asyncHandler(async (req, res) => {
+  await db.query(`DELETE FROM tags WHERE id = $1`, [Number(req.params.id)]);
+  res.json({ success: true });
+});
+
 module.exports = {
   listCoupons,
   createCoupon,
   toggleCoupon,
   listUsers,
   toggleUserStatus,
+  createCategory,
+  deleteCategory,
+  createBrand,
+  deleteBrand,
+  createTag,
+  deleteTag,
 };

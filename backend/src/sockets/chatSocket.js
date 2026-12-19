@@ -2,8 +2,11 @@ const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const db = require('../config/db');
 const chatService = require('../services/chatService');
+const { setNotificationIO } = require('../services/notificationService');
 
 function initChatSocket(io) {
+  setNotificationIO(io);
+
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
@@ -25,6 +28,10 @@ function initChatSocket(io) {
   });
 
   io.on('connection', (socket) => {
+    // Join user & role rooms for real-time notifications and live dashboard updates
+    socket.join(`user:${socket.user.id}`);
+    socket.join(`role:${socket.user.role}`);
+
     socket.on('chat:join', async ({ vendorOrderId }, ack) => {
       try {
         await chatService.verifyChatAccess(Number(vendorOrderId), socket.user);

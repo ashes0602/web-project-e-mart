@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle, DollarSign, Download, Shield, Store, Users, Zap } from 'lucide-react';
+import { AlertCircle, CheckCircle, DollarSign, Download, Shield, Store, Tag, Trash2, Users, Zap } from 'lucide-react';
 import { apiFetch, downloadCsvReport } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import KpiCard from '../components/common/KpiCard';
@@ -18,6 +18,9 @@ export default function AdminDashboardPage() {
   const [payouts, setPayouts] = useState([]);
   const [users, setUsers] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
+  const [taxonomies, setTaxonomies] = useState({ categories: [], brands: [], tags: [] });
+  const [flashSales, setFlashSales] = useState([]);
+  const [allVariants, setAllVariants] = useState([]);
 
   const [couponForm, setCouponForm] = useState({
     code: '',
@@ -34,9 +37,20 @@ export default function AdminDashboardPage() {
     ends_at: new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 16),
   });
 
+  const [flashItemForm, setFlashItemForm] = useState({
+    flash_sale_id: '',
+    variant_id: '',
+    flash_price: '',
+    allocated_stock: '10',
+  });
+
+  const [newCategory, setNewCategory] = useState('');
+  const [newBrand, setNewBrand] = useState('');
+  const [newTag, setNewTag] = useState('');
+
   async function loadAll() {
     try {
-      const [ana, ven, prod, rev, disp, coup, pay, usr, aud] = await Promise.all([
+      const [ana, ven, prod, rev, disp, coup, pay, usr, aud, tax, fs, vars] = await Promise.all([
         apiFetch('/analytics/platform'),
         apiFetch('/vendors'),
         apiFetch('/products?includeAllStatuses=true&moderationStatus=all&limit=50'),
@@ -46,6 +60,9 @@ export default function AdminDashboardPage() {
         apiFetch('/finance/payouts/all'),
         apiFetch('/admin/users'),
         apiFetch('/analytics/audit-logs?limit=50'),
+        apiFetch('/products/taxonomies'),
+        apiFetch('/flash-sales/active'),
+        apiFetch('/products/variants/list'),
       ]);
       setAnalytics(ana.data);
       setVendors(ven.data || []);
@@ -56,6 +73,9 @@ export default function AdminDashboardPage() {
       setPayouts(pay.data || []);
       setUsers(usr.data || []);
       setAuditLogs(aud.data || []);
+      setTaxonomies(tax.data || { categories: [], brands: [], tags: [] });
+      setFlashSales(fs.data || []);
+      setAllVariants(vars.data || []);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -63,14 +83,23 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     loadAll();
+    const onLive = () => loadAll();
+    window.addEventListener('marketsphere:live-update', onLive);
+    return () => window.removeEventListener('marketsphere:live-update', onLive);
   }, []);
 
-  async function handleVendorStatus(vendorId, status) {
-    const note = window.prompt(`Decision note for setting vendor to ${status}:`, `Reviewed by Admin`);
+  async function handleVendorStatus(vendor, status) {
+    const note = window.prompt(`Decision note for setting ${vendor.store_name} to ${status}:`, `Reviewed by Admin`);
+    if (note === null) return;
+    let commission_rate = vendor.commission_rate;
+    if (status === 'approved') {
+      const rateInput = window.prompt('Commission rate (%) for this vendor:', String(vendor.commission_rate || 10));
+      if (rateInput !== null && rateInput !== '') commission_rate = Number(rateInput);
+    }
     try {
-      await apiFetch(`/vendors/${vendorId}/status`, {
+      await apiFetch(`/vendors/${vendor.id}/status`, {
         method: 'PATCH',
-        body: { status, note },
+        body: { status, note, commission_rate },
       });
       showToast(`Vendor updated to ${status}`, 'success');
       loadAll();
@@ -143,6 +172,24 @@ export default function AdminDashboardPage() {
     }
   }
 
+  async function handleAddFlashItem(e) {
+    e.preventDefault();
+    try {
+      await apiFetch(`/flash-sales/${flashItemForm.flash_sale_id}/items`, {
+        method: 'POST',
+        body: {
+          variant_id: Number(flashItemForm.variant_id),
+          flash_price: Number(flashItemForm.flash_price),
+          allocated_stock: Number(flashItemForm.allocated_stock),
+        },
+      });
+      showToast('Variant added to flash sale!', 'success');
+      loadAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
   async function handlePayout(id, status) {
     try {
       await apiFetch(`/finance/payouts/${id}`, { method: 'PATCH', body: { status } });
@@ -159,10 +206,10 @@ export default function AdminDashboardPage() {
         <div>
           <h1 style={{ margin: 0 }}>Admin Governance & Analytics</h1>
           <p style={{ margin: '4px 0 0', color: 'var(--ink-muted)' }}>
-            Vendor approvals, product & review moderation, disputes, flash sales, payouts & reports.
+            Vendor approvals, product & review moderation, disputes, taxonomies, flash sales, payouts & reports.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             className="btn btn-secondary btn-sm"
             onClick={() =>
@@ -187,6 +234,7 @@ export default function AdminDashboardPage() {
           { id: 'analytics', label: 'Analytics & KPIs' },
           { id: 'vendors', label: `Vendor Approvals (${vendors.length})` },
           { id: 'moderation', label: 'Product & Review Moderation' },
+          { id: 'taxonomies', label: 'Categories, Brands & Tags' },
           { id: 'disputes', label: `Disputes (${disputes.length})` },
           { id: 'promos', label: 'Coupons, Flash Sales & Payouts' },
           { id: 'audit', label: 'Users & Audit Trail' },
@@ -263,13 +311,13 @@ export default function AdminDashboardPage() {
                     <td>{v.commission_rate}%</td>
                     <td><StatusBadge status={v.status} /></td>
                     <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <button className="btn btn-success btn-sm" onClick={() => handleVendorStatus(v.id, 'approved')}>
+                      <button className="btn btn-success btn-sm" onClick={() => handleVendorStatus(v, 'approved')}>
                         Approve
                       </button>
-                      <button className="btn btn-secondary btn-sm" onClick={() => handleVendorStatus(v.id, 'under_review')}>
+                      <button className="btn btn-secondary btn-sm" onClick={() => handleVendorStatus(v, 'under_review')}>
                         Review
                       </button>
-                      <button className="btn btn-danger btn-sm" onClick={() => handleVendorStatus(v.id, 'rejected')}>
+                      <button className="btn btn-danger btn-sm" onClick={() => handleVendorStatus(v, 'rejected')}>
                         Reject
                       </button>
                     </td>
@@ -341,6 +389,127 @@ export default function AdminDashboardPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'taxonomies' && (
+        <div className="grid grid-3" style={{ alignItems: 'start' }}>
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: 12 }}>Categories ({taxonomies.categories.length})</h3>
+            <form
+              style={{ display: 'flex', gap: 8, marginBottom: 14 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCategory.trim()) return;
+                try {
+                  await apiFetch('/admin/categories', { method: 'POST', body: { name: newCategory } });
+                  setNewCategory('');
+                  showToast('Category added!', 'success');
+                  loadAll();
+                } catch (err) {
+                  showToast(err.message, 'error');
+                }
+              }}
+            >
+              <input className="input" placeholder="New category..." value={newCategory} onChange={(e) => setNewCategory(e.target.value)} />
+              <button className="btn btn-primary btn-sm" type="submit">Add</button>
+            </form>
+            {taxonomies.categories.map((c) => (
+              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <span>{c.name}</span>
+                <button
+                  className="icon-btn"
+                  style={{ width: 30, height: 30 }}
+                  onClick={async () => {
+                    try {
+                      await apiFetch(`/admin/categories/${c.id}`, { method: 'DELETE' });
+                      loadAll();
+                    } catch (err) {
+                      showToast(err.message, 'error');
+                    }
+                  }}
+                >
+                  <Trash2 size={14} color="#dc2626" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: 12 }}>Brands ({taxonomies.brands.length})</h3>
+            <form
+              style={{ display: 'flex', gap: 8, marginBottom: 14 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newBrand.trim()) return;
+                try {
+                  await apiFetch('/admin/brands', { method: 'POST', body: { name: newBrand } });
+                  setNewBrand('');
+                  showToast('Brand added!', 'success');
+                  loadAll();
+                } catch (err) {
+                  showToast(err.message, 'error');
+                }
+              }}
+            >
+              <input className="input" placeholder="New brand..." value={newBrand} onChange={(e) => setNewBrand(e.target.value)} />
+              <button className="btn btn-primary btn-sm" type="submit">Add</button>
+            </form>
+            {taxonomies.brands.map((b) => (
+              <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <span>{b.name}</span>
+                <button
+                  className="icon-btn"
+                  style={{ width: 30, height: 30 }}
+                  onClick={async () => {
+                    await apiFetch(`/admin/brands/${b.id}`, { method: 'DELETE' });
+                    loadAll();
+                  }}
+                >
+                  <Trash2 size={14} color="#dc2626" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: 12 }}>
+              <Tag size={15} style={{ verticalAlign: 'middle' }} /> Tags ({taxonomies.tags.length})
+            </h3>
+            <form
+              style={{ display: 'flex', gap: 8, marginBottom: 14 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newTag.trim()) return;
+                try {
+                  await apiFetch('/admin/tags', { method: 'POST', body: { name: newTag } });
+                  setNewTag('');
+                  showToast('Tag added!', 'success');
+                  loadAll();
+                } catch (err) {
+                  showToast(err.message, 'error');
+                }
+              }}
+            >
+              <input className="input" placeholder="New tag..." value={newTag} onChange={(e) => setNewTag(e.target.value)} />
+              <button className="btn btn-primary btn-sm" type="submit">Add</button>
+            </form>
+            {taxonomies.tags.map((t) => (
+              <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <span>#{t.name}</span>
+                <button
+                  className="icon-btn"
+                  style={{ width: 30, height: 30 }}
+                  onClick={async () => {
+                    await apiFetch(`/admin/tags/${t.id}`, { method: 'DELETE' });
+                    loadAll();
+                  }}
+                >
+                  <Trash2 size={14} color="#dc2626" />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -420,11 +589,21 @@ export default function AdminDashboardPage() {
             </form>
 
             <div style={{ marginTop: 18 }}>
-              <strong>Active Coupons</strong>
+              <strong>All Coupons</strong>
               {coupons.map((c) => (
-                <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: '0.84rem' }}>
-                  <span><code>{c.code}</code> — {c.discount_value}{c.discount_type === 'percentage' ? '%' : '$'} off</span>
-                  <span>Used: {c.used_count}</span>
+                <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: '0.84rem' }}>
+                  <span>
+                    <code>{c.code}</code> — {c.discount_value}{c.discount_type === 'percentage' ? '%' : '$'} off (Used: {c.used_count})
+                  </span>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      await apiFetch(`/admin/coupons/${c.id}/toggle`, { method: 'PATCH' });
+                      loadAll();
+                    }}
+                  >
+                    {c.is_active ? 'Active' : 'Disabled'}
+                  </button>
                 </div>
               ))}
             </div>
@@ -435,7 +614,7 @@ export default function AdminDashboardPage() {
               <h3 className="card-title" style={{ marginBottom: 12 }}>
                 <Zap size={16} color="#d97706" style={{ verticalAlign: 'middle' }} /> Schedule Flash Sale
               </h3>
-              <form onSubmit={handleCreateFlashSale}>
+              <form onSubmit={handleCreateFlashSale} style={{ marginBottom: 16 }}>
                 <div className="field">
                   <label>Event Title *</label>
                   <input className="input" required value={flashForm.title} onChange={(e) => setFlashForm({ ...flashForm, title: e.target.value })} />
@@ -452,6 +631,37 @@ export default function AdminDashboardPage() {
                 </div>
                 <button className="btn btn-accent btn-sm" type="submit">Schedule Flash Sale</button>
               </form>
+
+              {flashSales.length > 0 && (
+                <form onSubmit={handleAddFlashItem} style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+                  <strong style={{ fontSize: '0.86rem', display: 'block', marginBottom: 8 }}>Add Variant to Flash Sale</strong>
+                  <div className="field">
+                    <select className="select" required value={flashItemForm.flash_sale_id} onChange={(e) => setFlashItemForm({ ...flashItemForm, flash_sale_id: e.target.value })}>
+                      <option value="">Select Flash Sale</option>
+                      {flashSales.map((fs) => <option key={fs.id} value={fs.id}>{fs.title}</option>)}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <select className="select" required value={flashItemForm.variant_id} onChange={(e) => setFlashItemForm({ ...flashItemForm, variant_id: e.target.value })}>
+                      <option value="">Select Variant</option>
+                      {allVariants.map((v) => (
+                        <option key={v.id} value={v.id}>{v.product_title} — {v.variant_name} (${v.price})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-2">
+                    <div className="field">
+                      <label>Flash Price ($)</label>
+                      <input type="number" step="0.01" required className="input" value={flashItemForm.flash_price} onChange={(e) => setFlashItemForm({ ...flashItemForm, flash_price: e.target.value })} />
+                    </div>
+                    <div className="field">
+                      <label>Allocated Stock</label>
+                      <input type="number" min="1" required className="input" value={flashItemForm.allocated_stock} onChange={(e) => setFlashItemForm({ ...flashItemForm, allocated_stock: e.target.value })} />
+                    </div>
+                  </div>
+                  <button className="btn btn-primary btn-sm" type="submit">Attach Flash Deal</button>
+                </form>
+              )}
             </div>
 
             <div className="card">
