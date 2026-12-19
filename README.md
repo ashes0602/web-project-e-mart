@@ -48,6 +48,34 @@ docker compose up --build
 | **Buyer** | `buyer.ali@marketsphere.com` | `Password123!` |
 
 ## Documentation & Testing
-- [SRS](docs/SRS.md) | [ERD](docs/ERD.md) | [Data Dictionary](docs/DATA_DICTIONARY.md) | [Use Cases](docs/USE_CASES.md) | [API Docs](docs/API_DOCS.md) | [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
-- Postman Collection: [MarketSphere_API.postman_collection.json](postman/MarketSphere_API.postman_collection.json)
+- [SRS](docs/SRS.md) | [ERD](docs/ERD.md) | [Data Dictionary](docs/DATA_DICTIONARY.md) | [Use Cases](docs/USE_CASES.md) | [API Docs](docs/API_DOCS.md) | [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | [User Guide](docs/USER_GUIDE.md) | [Requirements Audit](docs/REQUIREMENTS_AUDIT.md) | [Testing](docs/TESTING.md) | [API Smoke Evidence](docs/API_SMOKE_EVIDENCE.md)
+- Postman Collection: [MarketSphere.postman_collection.json](postman/MarketSphere.postman_collection.json)
 - Backend Unit Tests: `cd backend && npm test`
+
+## Neon and TypeORM deployment
+
+The backend uses one TypeORM DataSource for initialization, migrations, raw SQL queries, and transactions. Configure DATABASE_URL with the pooled connection string from the Neon dashboard; do not commit it to the repository. Neon connections use TLS with certificate verification. Local PostgreSQL connections do not use TLS.
+
+Initialize or update the database before starting the production backend:
+
+~~~bash
+cd backend
+npm install
+npm run db:migrate
+npm run db:seed
+npm start
+~~~
+
+db:migrate runs versioned TypeORM migrations with schema synchronization disabled. The initial migration uses the existing src/db/schema.sql, including its indexes, constraints, and foreign keys. It uses CREATE IF NOT EXISTS and its rollback is intentionally disabled so an initial migration cannot drop existing MarketSphere data. It is safe to run when the full schema already exists. CREATE IF NOT EXISTS creates absent tables and indexes but does not reconcile columns in a manually altered existing table; handle future schema changes with reviewed migrations.
+
+For Vercel, set the backend project root to backend and add DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, and CLIENT_URL as project environment variables. Run npm run db:migrate once against the Neon URL before deploying code that depends on a new migration. Do not run migrations during each serverless function startup. Use Neon's pooled URL for the Vercel runtime.
+~~~
+
+To create a future migration from the backend directory, run:
+
+~~~bash
+npx typeorm migration:create src/db/migrations/AddYourChange --outputJs
+~~~
+
+Write explicit SQL in the migration up method and a safe, reviewed rollback in down. The DataSource loads JavaScript migrations from src/db/migrations automatically. Do not use TypeORM schema synchronization or generated destructive diffs against production.
+~~~

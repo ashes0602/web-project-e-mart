@@ -1,56 +1,105 @@
-const db = require('../config/db');
+const { EntitySchema } = require('typeorm');
 
-const createTableSQL = `
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+const User = new EntitySchema({
+  "name": "User",
+  "tableName": "users",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "full_name": {
+      "type": "varchar",
+      "length": 120
+    },
+    "email": {
+      "type": "varchar",
+      "length": 180
+    },
+    "password_hash": {
+      "type": "text"
+    },
+    "phone": {
+      "type": "varchar",
+      "length": 30,
+      "nullable": true
+    },
+    "role": {
+      "type": "varchar",
+      "length": 20
+    },
+    "avatar_url": {
+      "type": "text",
+      "nullable": true
+    },
+    "is_active": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const UserAddress = new EntitySchema({
+  "name": "UserAddress",
+  "tableName": "user_addresses",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int"
+    },
+    "label": {
+      "type": "varchar",
+      "length": 50
+    },
+    "recipient_name": {
+      "type": "varchar",
+      "length": 120
+    },
+    "phone": {
+      "type": "varchar",
+      "length": 30
+    },
+    "street_line1": {
+      "type": "varchar",
+      "length": 200
+    },
+    "street_line2": {
+      "type": "varchar",
+      "length": 200,
+      "nullable": true
+    },
+    "city": {
+      "type": "varchar",
+      "length": 100
+    },
+    "state": {
+      "type": "varchar",
+      "length": 100
+    },
+    "postal_code": {
+      "type": "varchar",
+      "length": 30
+    },
+    "country": {
+      "type": "varchar",
+      "length": 80
+    },
+    "is_default": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
 
-CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    full_name VARCHAR(120) NOT NULL,
-    email VARCHAR(180) NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    phone VARCHAR(30),
-    role VARCHAR(20) NOT NULL DEFAULT 'buyer'
-        CHECK (role IN ('buyer', 'vendor', 'operations', 'admin')),
-    avatar_url TEXT,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
-CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-
-CREATE TABLE IF NOT EXISTS user_addresses (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    label VARCHAR(50) NOT NULL DEFAULT 'Home',
-    recipient_name VARCHAR(120) NOT NULL,
-    phone VARCHAR(30) NOT NULL,
-    street_line1 VARCHAR(200) NOT NULL,
-    street_line2 VARCHAR(200),
-    city VARCHAR(100) NOT NULL,
-    state VARCHAR(100) NOT NULL,
-    postal_code VARCHAR(30) NOT NULL,
-    country VARCHAR(80) NOT NULL DEFAULT 'Pakistan',
-    is_default BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_user_addresses_user ON user_addresses(user_id);
-`;
-
-module.exports = {
-  tables: ['users', 'user_addresses'],
-  createTableSQL,
-  async sync(client = db) {
-    await client.query(createTableSQL);
-  },
-  async findById(id) {
-    const { rows } = await db.query(`SELECT id, full_name, email, phone, role, avatar_url, is_active, created_at FROM users WHERE id = $1`, [id]);
-    return rows[0] || null;
-  },
-  async findByEmail(email) {
-    const { rows } = await db.query(`SELECT * FROM users WHERE LOWER(email) = LOWER($1)`, [email]);
-    return rows[0] || null;
-  },
-};
+module.exports = { User, UserAddress };

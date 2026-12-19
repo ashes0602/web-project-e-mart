@@ -1,3 +1,4 @@
+import { assetUrl } from '../../api/client';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Zap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -41,7 +42,7 @@ export default function ProductCard({ product }) {
     >
       <div style={{ position: 'relative', aspectRatio: '4/3', background: '#f1f5f9', overflow: 'hidden' }}>
         <img
-          src={product.primary_image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80'}
+          src={assetUrl(product.primary_image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80')}
           alt={product.title}
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />

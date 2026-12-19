@@ -9,6 +9,7 @@ function initChatSocket(io) {
 
   io.use(async (socket, next) => {
     try {
+      await db.initializeDatabase();
       const token = socket.handshake.auth?.token;
       if (!token) return next(new Error('Authentication token required'));
       const decoded = jwt.verify(token, env.jwtSecret);

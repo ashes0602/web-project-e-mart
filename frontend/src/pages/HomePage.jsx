@@ -1,3 +1,4 @@
+import { assetUrl } from '../api/client';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Sparkles, Store, Truck, Zap } from 'lucide-react';
@@ -155,7 +156,7 @@ export default function HomePage() {
                         style={{ padding: 12 }}
                       >
                         <img
-                          src={item.image_url}
+                          src={assetUrl(item.image_url)}
                           alt={item.product_title}
                           style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 8, marginBottom: 10 }}
                         />
@@ -221,7 +222,7 @@ export default function HomePage() {
             {vendors.map((v) => (
               <Link key={v.id} to={`/vendors/${v.slug}`} className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
                 <img
-                  src={v.logo_url || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200&q=80'}
+                  src={assetUrl(v.logo_url || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200&q=80')}
                   alt={v.store_name}
                   style={{ width: 64, height: 64, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }}
                 />

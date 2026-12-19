@@ -1,20 +1,20 @@
-const { pool } = require('../config/db');
-const { syncDatabase } = require('../models');
+﻿const { AppDataSource } = require('../config/dataSource');
 
 async function migrate() {
-  console.log('Syncing MarketSphere database models...');
-  await syncDatabase({ seedIfEmpty: false });
-  console.log('All model tables and indexes synced successfully.');
+  await AppDataSource.initialize();
+  try {
+    const migrations = await AppDataSource.runMigrations();
+    console.log(migrations.length ? 'Database migrations applied.' : 'Database schema is already up to date.');
+  } finally {
+    await AppDataSource.destroy();
+  }
 }
 
 if (require.main === module) {
-  migrate()
-    .then(() => pool.end())
-    .then(() => process.exit(0))
-    .catch((err) => {
-      console.error('Migration failed:', err);
-      process.exit(1);
-    });
+  migrate().catch((error) => {
+    console.error('Migration failed:', error);
+    process.exitCode = 1;
+  });
 }
 
 module.exports = { migrate };

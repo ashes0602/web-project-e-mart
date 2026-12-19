@@ -1,0 +1,963 @@
+{
+  "info": {
+    "name": "MarketSphere API",
+    "description": "Major REST API examples. Select a role by setting email/password, run Login, then run that role's requests. Mutating requests require valid existing IDs and a test database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "apiBase",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "variantId",
+      "value": "1"
+    },
+    {
+      "key": "vendorSlug",
+      "value": "technova-electronics"
+    },
+    {
+      "key": "couponCode",
+      "value": "WELCOME10"
+    },
+    {
+      "key": "newEmail",
+      "value": ""
+    },
+    {
+      "key": "vendorOrderId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login - selected role",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('login succeeds', () => pm.response.to.have.status(200));",
+              "const result = pm.response.json();",
+              "pm.expect(result.data.token).to.be.a('string');",
+              "pm.collectionVariables.set('token', result.data.token);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Current user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/auth/me"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List addresses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/auth/addresses"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product taxonomies",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/products/taxonomies",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search and filter products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/products?q=keyboard&sort=price_asc&page=1&limit=12",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/products/{{productId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor storefront",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/vendors/{{vendorSlug}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recommendations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/products/recommendations",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read cart",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/shop/cart"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add cart item",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/shop/cart/items",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"variant_id\": \"{{variantId}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read wishlist",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/shop/wishlist"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Toggle wishlist product",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{apiBase}}/shop/wishlist/{{productId}}/toggle"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reserve checkout stock",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/orders/reserve",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validate coupon",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/orders/validate-coupon",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{couponCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Place simulated order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shipping_address\": {\n    \"recipient_name\": \"Test Buyer\",\n    \"phone\": \"0000000000\",\n    \"street_line1\": \"Test address\",\n    \"city\": \"Lahore\",\n    \"state\": \"Punjab\",\n    \"postal_code\": \"54000\",\n    \"country\": \"Pakistan\"\n  },\n  \"delivery_option\": \"standard\",\n  \"payment_method\": \"cod\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer order history",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/orders/my"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/vendors/me/profile"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/fulfillment/vendor-orders"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor ledger",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/finance/ledger"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Request payout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/finance/payouts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendor analytics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/analytics/vendor"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Platform analytics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/analytics/platform"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales and commission CSV",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/analytics/reports/sales-commission?format=csv"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fulfilment and returns CSV",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/analytics/reports/fulfilment-returns?format=csv"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations returns",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/fulfillment/returns"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operations disputes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/fulfillment/disputes"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit history",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/analytics/audit-logs?limit=20"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register buyer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Postman Buyer\",\n  \"email\": \"{{newEmail}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"buyer\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add shipping address",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/auth/addresses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Home\",\n  \"recipient_name\": \"Test Buyer\",\n  \"phone\": \"0000000000\",\n  \"street_line1\": \"Test address\",\n  \"city\": \"Lahore\",\n  \"state\": \"Punjab\",\n  \"postal_code\": \"54000\",\n  \"country\": \"Pakistan\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Advance vendor order status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/fulfillment/vendor-orders/{{vendorOrderId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"confirmed\",\n  \"note\": \"Postman verification\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create return request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{apiBase}}/fulfillment/returns",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor_order_id\": \"{{vendorOrderId}}\",\n  \"request_type\": \"refund\",\n  \"reason\": \"Test return\",\n  \"description\": \"Postman verification\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{apiBase}}/notifications"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP response is successful', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const type = pm.response.headers.get('Content-Type') || '';",
+              "if (type.includes('application/json')) { pm.test('JSON response reports success', function () { pm.expect(pm.response.json().success).to.eql(true); }); }"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

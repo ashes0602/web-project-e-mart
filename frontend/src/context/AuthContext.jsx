@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { apiFetch, getToken, setToken } from '../api/client';
+import { apiFetch, getToken, setToken, SOCKET_URL } from '../api/client';
 import { useToast } from './ToastContext';
 
 const AuthContext = createContext(null);
@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
   // Global real-time Socket.IO listener for notifications & live page updates
   useEffect(() => {
     if (!user?.id || !getToken()) return undefined;
-    const socket = io('/', {
+    const socket = io(SOCKET_URL, {
       auth: { token: getToken() },
       transports: ['websocket', 'polling'],
     });

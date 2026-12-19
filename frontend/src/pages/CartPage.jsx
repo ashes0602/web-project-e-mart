@@ -1,3 +1,4 @@
+import { assetUrl } from '../api/client';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -34,7 +35,7 @@ export default function CartPage() {
                 }}
               >
                 <img
-                  src={item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80'}
+                  src={assetUrl(item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80')}
                   alt={item.product_title}
                   style={{ width: 80, height: 80, borderRadius: 8, objectFit: 'cover' }}
                 />

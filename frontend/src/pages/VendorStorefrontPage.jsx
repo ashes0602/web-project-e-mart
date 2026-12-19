@@ -1,3 +1,4 @@
+import { assetUrl } from '../api/client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle, Star } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function VendorStorefrontPage() {
         style={{
           height: 220,
           background: `linear-gradient(rgba(15,23,42,0.55), rgba(15,23,42,0.75)), url(${
-            vendor.banner_url || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80'
+            assetUrl(vendor.banner_url) || 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&q=80'
           }) center/cover`,
           color: '#fff',
           display: 'flex',
@@ -42,7 +43,7 @@ export default function VendorStorefrontPage() {
       >
         <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <img
-            src={vendor.logo_url || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200&q=80'}
+            src={assetUrl(vendor.logo_url || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=200&q=80')}
             alt={vendor.store_name}
             style={{ width: 84, height: 84, borderRadius: 14, objectFit: 'cover', border: '3px solid #fff' }}
           />

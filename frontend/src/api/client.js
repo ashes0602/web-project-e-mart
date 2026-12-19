@@ -1,4 +1,10 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || new URL(API_BASE, window.location.origin).origin;
+
+export function assetUrl(path) {
+  if (!path || /^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith('data:')) return path;
+  return new URL(path, new URL(API_BASE, window.location.origin).origin).toString();
+}
 
 export function getToken() {
   return localStorage.getItem('ms_token');

@@ -1,4 +1,4 @@
-version: '3.9'
+﻿version: '3.9'
 
 services:
   postgres:
@@ -13,7 +13,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d marketsphere"]
       interval: 5s
@@ -23,6 +22,7 @@ services:
   backend:
     build: ./backend
     container_name: marketsphere_api
+    command: ["sh", "-c", "npm run db:migrate && npm run db:seed && npm start"]
     restart: unless-stopped
     depends_on:
       postgres:

@@ -1,113 +1,291 @@
-const db = require('../config/db');
+const { EntitySchema } = require('typeorm');
 
-const createTableSQL = `
-CREATE TABLE IF NOT EXISTS orders (
-    id SERIAL PRIMARY KEY,
-    order_number VARCHAR(40) NOT NULL UNIQUE,
-    buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-    shipping_address JSONB NOT NULL,
-    delivery_option VARCHAR(20) NOT NULL DEFAULT 'standard'
-        CHECK (delivery_option IN ('standard', 'express', 'same_day')),
-    shipping_fee NUMERIC(12,2) NOT NULL DEFAULT 0,
-    coupon_id INTEGER REFERENCES coupons(id) ON DELETE SET NULL,
-    coupon_code VARCHAR(40),
-    discount_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-    subtotal_amount NUMERIC(12,2) NOT NULL,
-    tax_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-    total_amount NUMERIC(12,2) NOT NULL,
-    payment_method VARCHAR(20) NOT NULL DEFAULT 'card'
-        CHECK (payment_method IN ('card', 'wallet', 'cod')),
-    payment_status VARCHAR(25) NOT NULL DEFAULT 'pending'
-        CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded', 'partially_refunded')),
-    payment_reference VARCHAR(100),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+const Order = new EntitySchema({
+  "name": "Order",
+  "tableName": "orders",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "order_number": {
+      "type": "varchar",
+      "length": 40
+    },
+    "buyer_id": {
+      "type": "int"
+    },
+    "shipping_address": {
+      "type": "jsonb"
+    },
+    "delivery_option": {
+      "type": "varchar",
+      "length": 20
+    },
+    "shipping_fee": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "coupon_id": {
+      "type": "int",
+      "nullable": true
+    },
+    "coupon_code": {
+      "type": "varchar",
+      "length": 40,
+      "nullable": true
+    },
+    "discount_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "subtotal_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "tax_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "total_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "payment_method": {
+      "type": "varchar",
+      "length": 20
+    },
+    "payment_status": {
+      "type": "varchar",
+      "length": 25
+    },
+    "payment_reference": {
+      "type": "varchar",
+      "length": 100,
+      "nullable": true
+    },
+    "created_at": {
+      "type": "timestamptz"
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const VendorOrder = new EntitySchema({
+  "name": "VendorOrder",
+  "tableName": "vendor_orders",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "sub_order_number": {
+      "type": "varchar",
+      "length": 45
+    },
+    "order_id": {
+      "type": "int"
+    },
+    "vendor_id": {
+      "type": "int"
+    },
+    "status": {
+      "type": "varchar",
+      "length": 30
+    },
+    "subtotal_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "shipping_share": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "discount_share": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "commission_rate": {
+      "type": "numeric",
+      "precision": 5,
+      "scale": 2
+    },
+    "commission_amount": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "net_vendor_earnings": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "cancellation_reason": {
+      "type": "text",
+      "nullable": true
+    },
+    "cancelled_by": {
+      "type": "int",
+      "nullable": true
+    },
+    "created_at": {
+      "type": "timestamptz"
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const OrderItem = new EntitySchema({
+  "name": "OrderItem",
+  "tableName": "order_items",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "vendor_order_id": {
+      "type": "int"
+    },
+    "product_id": {
+      "type": "int"
+    },
+    "variant_id": {
+      "type": "int"
+    },
+    "flash_sale_item_id": {
+      "type": "int",
+      "nullable": true
+    },
+    "product_title": {
+      "type": "varchar",
+      "length": 200
+    },
+    "variant_name": {
+      "type": "varchar",
+      "length": 120
+    },
+    "sku": {
+      "type": "varchar",
+      "length": 80
+    },
+    "unit_price": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "quantity": {
+      "type": "int"
+    },
+    "line_total": {
+      "type": "numeric",
+      "precision": 12,
+      "scale": 2
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const OrderStatusHistory = new EntitySchema({
+  "name": "OrderStatusHistory",
+  "tableName": "order_status_history",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "vendor_order_id": {
+      "type": "int"
+    },
+    "previous_status": {
+      "type": "varchar",
+      "length": 30,
+      "nullable": true
+    },
+    "new_status": {
+      "type": "varchar",
+      "length": 30
+    },
+    "changed_by": {
+      "type": "int",
+      "nullable": true
+    },
+    "actor_role": {
+      "type": "varchar",
+      "length": 20,
+      "nullable": true
+    },
+    "note": {
+      "type": "text",
+      "nullable": true
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const Shipment = new EntitySchema({
+  "name": "Shipment",
+  "tableName": "shipments",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "vendor_order_id": {
+      "type": "int"
+    },
+    "carrier": {
+      "type": "varchar",
+      "length": 80
+    },
+    "tracking_number": {
+      "type": "varchar",
+      "length": 100
+    },
+    "tracking_url": {
+      "type": "text",
+      "nullable": true
+    },
+    "status": {
+      "type": "varchar",
+      "length": 30
+    },
+    "estimated_delivery": {
+      "type": "timestamptz",
+      "nullable": true
+    },
+    "shipped_at": {
+      "type": "timestamptz",
+      "nullable": true
+    },
+    "delivered_at": {
+      "type": "timestamptz",
+      "nullable": true
+    },
+    "updated_by": {
+      "type": "int",
+      "nullable": true
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
 
-CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
-CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
-
-CREATE TABLE IF NOT EXISTS vendor_orders (
-    id SERIAL PRIMARY KEY,
-    sub_order_number VARCHAR(45) NOT NULL UNIQUE,
-    order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    vendor_id INTEGER NOT NULL REFERENCES vendors(id) ON DELETE RESTRICT,
-    status VARCHAR(30) NOT NULL DEFAULT 'placed'
-        CHECK (status IN (
-            'placed', 'confirmed', 'packed', 'shipped',
-            'out_for_delivery', 'delivered', 'cancelled',
-            'return_requested', 'returned', 'refunded'
-        )),
-    subtotal_amount NUMERIC(12,2) NOT NULL,
-    shipping_share NUMERIC(12,2) NOT NULL DEFAULT 0,
-    discount_share NUMERIC(12,2) NOT NULL DEFAULT 0,
-    commission_rate NUMERIC(5,2) NOT NULL,
-    commission_amount NUMERIC(12,2) NOT NULL,
-    net_vendor_earnings NUMERIC(12,2) NOT NULL,
-    cancellation_reason TEXT,
-    cancelled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_vendor_orders_order ON vendor_orders(order_id);
-CREATE INDEX IF NOT EXISTS idx_vendor_orders_vendor ON vendor_orders(vendor_id);
-CREATE INDEX IF NOT EXISTS idx_vendor_orders_status ON vendor_orders(status);
-
-CREATE TABLE IF NOT EXISTS order_items (
-    id SERIAL PRIMARY KEY,
-    vendor_order_id INTEGER NOT NULL REFERENCES vendor_orders(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
-    variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE RESTRICT,
-    flash_sale_item_id INTEGER REFERENCES flash_sale_items(id) ON DELETE SET NULL,
-    product_title VARCHAR(200) NOT NULL,
-    variant_name VARCHAR(120) NOT NULL,
-    sku VARCHAR(80) NOT NULL,
-    unit_price NUMERIC(12,2) NOT NULL,
-    quantity INTEGER NOT NULL CHECK (quantity > 0),
-    line_total NUMERIC(12,2) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_order_items_vo ON order_items(vendor_order_id);
-
-CREATE TABLE IF NOT EXISTS order_status_history (
-    id SERIAL PRIMARY KEY,
-    vendor_order_id INTEGER NOT NULL REFERENCES vendor_orders(id) ON DELETE CASCADE,
-    previous_status VARCHAR(30),
-    new_status VARCHAR(30) NOT NULL,
-    changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    actor_role VARCHAR(20),
-    note TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_order_history_vo ON order_status_history(vendor_order_id);
-
-CREATE TABLE IF NOT EXISTS shipments (
-    id SERIAL PRIMARY KEY,
-    vendor_order_id INTEGER NOT NULL UNIQUE REFERENCES vendor_orders(id) ON DELETE CASCADE,
-    carrier VARCHAR(80) NOT NULL,
-    tracking_number VARCHAR(100) NOT NULL,
-    tracking_url TEXT,
-    status VARCHAR(30) NOT NULL DEFAULT 'label_created'
-        CHECK (status IN ('label_created', 'in_transit', 'out_for_delivery', 'delivered', 'exception')),
-    estimated_delivery TIMESTAMPTZ,
-    shipped_at TIMESTAMPTZ,
-    delivered_at TIMESTAMPTZ,
-    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-`;
-
-module.exports = {
-  tables: ['orders', 'vendor_orders', 'order_items', 'order_status_history', 'shipments'],
-  createTableSQL,
-  async sync(client = db) {
-    await client.query(createTableSQL);
-  },
-  async findByOrderNumber(orderNumber) {
-    const { rows } = await db.query(`SELECT * FROM orders WHERE order_number = $1`, [orderNumber]);
-    return rows[0] || null;
-  },
-};
+module.exports = { Order, VendorOrder, OrderItem, OrderStatusHistory, Shipment };

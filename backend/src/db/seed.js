@@ -1,5 +1,5 @@
-const bcrypt = require('bcryptjs');
-const { withTransaction, pool } = require('../config/db');
+﻿const bcrypt = require('bcryptjs');
+const { withTransaction, initializeDatabase, closeDataSource } = require('../config/db');
 
 async function seed() {
   console.log('Seeding MarketSphere database...');
@@ -494,13 +494,13 @@ async function seed() {
 }
 
 if (require.main === module) {
-  seed()
-    .then(() => pool.end())
-    .then(() => process.exit(0))
-    .catch((err) => {
-      console.error('Seed failed:', err);
-      process.exit(1);
-    });
+  initializeDatabase()
+    .then(seed)
+    .catch((error) => {
+      console.error('Seed failed:', error);
+      process.exitCode = 1;
+    })
+    .finally(closeDataSource);
 }
 
 module.exports = { seed };

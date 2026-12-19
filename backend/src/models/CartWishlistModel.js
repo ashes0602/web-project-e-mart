@@ -1,49 +1,98 @@
-const db = require('../config/db');
+const { EntitySchema } = require('typeorm');
 
-const createTableSQL = `
-CREATE TABLE IF NOT EXISTS carts (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+const Cart = new EntitySchema({
+  "name": "Cart",
+  "tableName": "carts",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int"
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const CartItem = new EntitySchema({
+  "name": "CartItem",
+  "tableName": "cart_items",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "cart_id": {
+      "type": "int"
+    },
+    "variant_id": {
+      "type": "int"
+    },
+    "quantity": {
+      "type": "int"
+    },
+    "added_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const Wishlist = new EntitySchema({
+  "name": "Wishlist",
+  "tableName": "wishlists",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int"
+    },
+    "product_id": {
+      "type": "int"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const StockReservation = new EntitySchema({
+  "name": "StockReservation",
+  "tableName": "stock_reservations",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int"
+    },
+    "variant_id": {
+      "type": "int"
+    },
+    "flash_sale_item_id": {
+      "type": "int",
+      "nullable": true
+    },
+    "quantity": {
+      "type": "int"
+    },
+    "status": {
+      "type": "varchar",
+      "length": 20
+    },
+    "expires_at": {
+      "type": "timestamptz"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
 
-CREATE TABLE IF NOT EXISTS cart_items (
-    id SERIAL PRIMARY KEY,
-    cart_id INTEGER NOT NULL REFERENCES carts(id) ON DELETE CASCADE,
-    variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL CHECK (quantity > 0),
-    added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (cart_id, variant_id)
-);
-
-CREATE TABLE IF NOT EXISTS wishlists (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (user_id, product_id)
-);
-
-CREATE TABLE IF NOT EXISTS stock_reservations (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE,
-    flash_sale_item_id INTEGER REFERENCES flash_sale_items(id) ON DELETE SET NULL,
-    quantity INTEGER NOT NULL CHECK (quantity > 0),
-    status VARCHAR(20) NOT NULL DEFAULT 'active'
-        CHECK (status IN ('active', 'converted', 'released', 'expired')),
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_reservations_user_status ON stock_reservations(user_id, status);
-CREATE INDEX IF NOT EXISTS idx_reservations_expires ON stock_reservations(expires_at);
-`;
-
-module.exports = {
-  tables: ['carts', 'cart_items', 'wishlists', 'stock_reservations'],
-  createTableSQL,
-  async sync(client = db) {
-    await client.query(createTableSQL);
-  },
-};
+module.exports = { Cart, CartItem, Wishlist, StockReservation };

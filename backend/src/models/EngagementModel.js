@@ -1,79 +1,184 @@
-const db = require('../config/db');
+const { EntitySchema } = require('typeorm');
 
-const createTableSQL = `
-CREATE TABLE IF NOT EXISTS reviews (
-    id SERIAL PRIMARY KEY,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    vendor_order_id INTEGER NOT NULL REFERENCES vendor_orders(id) ON DELETE CASCADE,
-    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
-    title VARCHAR(150),
-    comment TEXT NOT NULL,
-    is_verified_purchase BOOLEAN NOT NULL DEFAULT TRUE,
-    moderation_status VARCHAR(20) NOT NULL DEFAULT 'published'
-        CHECK (moderation_status IN ('published', 'flagged', 'hidden')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (product_id, buyer_id, vendor_order_id)
-);
+const Review = new EntitySchema({
+  "name": "Review",
+  "tableName": "reviews",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "product_id": {
+      "type": "int"
+    },
+    "buyer_id": {
+      "type": "int"
+    },
+    "vendor_order_id": {
+      "type": "int"
+    },
+    "rating": {
+      "type": "int"
+    },
+    "title": {
+      "type": "varchar",
+      "length": 150,
+      "nullable": true
+    },
+    "comment": {
+      "type": "text"
+    },
+    "is_verified_purchase": {
+      "type": "boolean"
+    },
+    "moderation_status": {
+      "type": "varchar",
+      "length": 20
+    },
+    "created_at": {
+      "type": "timestamptz"
+    },
+    "updated_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const ProductView = new EntitySchema({
+  "name": "ProductView",
+  "tableName": "product_views",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int",
+      "nullable": true
+    },
+    "product_id": {
+      "type": "int"
+    },
+    "viewed_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const Notification = new EntitySchema({
+  "name": "Notification",
+  "tableName": "notifications",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "user_id": {
+      "type": "int"
+    },
+    "type": {
+      "type": "varchar",
+      "length": 50
+    },
+    "title": {
+      "type": "varchar",
+      "length": 150
+    },
+    "message": {
+      "type": "text"
+    },
+    "link": {
+      "type": "varchar",
+      "length": 255,
+      "nullable": true
+    },
+    "is_read": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const ChatMessage = new EntitySchema({
+  "name": "ChatMessage",
+  "tableName": "chat_messages",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "vendor_order_id": {
+      "type": "int"
+    },
+    "sender_id": {
+      "type": "int"
+    },
+    "sender_role": {
+      "type": "varchar",
+      "length": 20
+    },
+    "message": {
+      "type": "text"
+    },
+    "is_read": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
+const AuditLog = new EntitySchema({
+  "name": "AuditLog",
+  "tableName": "audit_logs",
+  "columns": {
+    "id": {
+      "type": "int",
+      "primary": true,
+      "generated": "increment"
+    },
+    "actor_id": {
+      "type": "int",
+      "nullable": true
+    },
+    "actor_role": {
+      "type": "varchar",
+      "length": 20,
+      "nullable": true
+    },
+    "action": {
+      "type": "varchar",
+      "length": 100
+    },
+    "entity_type": {
+      "type": "varchar",
+      "length": 60
+    },
+    "entity_id": {
+      "type": "varchar",
+      "length": 60,
+      "nullable": true
+    },
+    "old_values": {
+      "type": "jsonb",
+      "nullable": true
+    },
+    "new_values": {
+      "type": "jsonb",
+      "nullable": true
+    },
+    "ip_address": {
+      "type": "varchar",
+      "length": 60,
+      "nullable": true
+    },
+    "created_at": {
+      "type": "timestamptz"
+    }
+  }
+});
 
-CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
-
-CREATE TABLE IF NOT EXISTS product_views (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_product_views_user ON product_views(user_id, viewed_at DESC);
-
-CREATE TABLE IF NOT EXISTS notifications (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    type VARCHAR(50) NOT NULL,
-    title VARCHAR(150) NOT NULL,
-    message TEXT NOT NULL,
-    link VARCHAR(255),
-    is_read BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read);
-
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id SERIAL PRIMARY KEY,
-    vendor_order_id INTEGER NOT NULL REFERENCES vendor_orders(id) ON DELETE CASCADE,
-    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    sender_role VARCHAR(20) NOT NULL,
-    message TEXT NOT NULL,
-    is_read BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_chat_messages_vo ON chat_messages(vendor_order_id, created_at);
-
-CREATE TABLE IF NOT EXISTS audit_logs (
-    id SERIAL PRIMARY KEY,
-    actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    actor_role VARCHAR(20),
-    action VARCHAR(100) NOT NULL,
-    entity_type VARCHAR(60) NOT NULL,
-    entity_id VARCHAR(60),
-    old_values JSONB,
-    new_values JSONB,
-    ip_address VARCHAR(60),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, entity_id);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
-`;
-
-module.exports = {
-  tables: ['reviews', 'product_views', 'notifications', 'chat_messages', 'audit_logs'],
-  createTableSQL,
-  async sync(client = db) {
-    await client.query(createTableSQL);
-  },
-};
+module.exports = { Review, ProductView, Notification, ChatMessage, AuditLog };

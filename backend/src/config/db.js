@@ -1,41 +1,95 @@
-const { Pool } = require('pg');
-const env = require('./env');
+const { AppDataSource } = require('./dataSource');
 
-const pool = new Pool({
-  connectionString: env.databaseUrl,
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
-});
+let initialization;
+let schemaReady;
 
-pool.on('error', (err) => {
-  console.error('Unexpected PostgreSQL pool error:', err.message);
-});
+function initializeDataSource() {
+  if (AppDataSource.isInitialized) return Promise.resolve(AppDataSource);
+  if (!initialization) {
+    initialization = AppDataSource.initialize().catch((error) => {
+      initialization = null;
+      throw error;
+    });
+  }
+  return initialization;
+}
 
-/**
- * Execute a callback inside an ACID PostgreSQL transaction.
- */
-async function withTransaction(fn) {
-  const client = await pool.connect();
+function toPgResult(result) {
+  return {
+    rows: result.records || [],
+    rowCount: result.affected ?? null,
+  };
+}
+
+async function query(sql, parameters) {
+  const runner = AppDataSource.createQueryRunner();
+  await runner.connect();
   try {
-    await client.query('BEGIN');
-    const result = await fn(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (err) {
-    try {
-      await client.query('ROLLBACK');
-    } catch (rollbackErr) {
-      console.error('Rollback failed:', rollbackErr.message);
-    }
-    throw err;
+    return toPgResult(await runner.query(sql, parameters, true));
   } finally {
-    client.release();
+    await runner.release();
+  }
+}
+
+async function ensureSchemaInitialized() {
+  if (!schemaReady) {
+    schemaReady = query("SELECT to_regclass('public.typeorm_migrations') AS migrations")
+      .then(async ({ rows }) => {
+        if (!rows[0]?.migrations) {
+          throw new Error('Database schema is missing. Run npm run db:migrate before starting the backend.');
+        }
+        const result = await query(
+          'SELECT 1 FROM typeorm_migrations WHERE name = $1',
+          ['InitialMarketSphereSchema1766160000000']
+        );
+        if (!result.rows.length) {
+          throw new Error('MarketSphere schema migration is not recorded. Run npm run db:migrate before starting the backend.');
+        }
+      })
+      .catch((error) => {
+        schemaReady = null;
+        throw error;
+      });
+  }
+  return schemaReady;
+}
+
+async function initializeDatabase({ seedIfEmpty = false } = {}) {
+  await initializeDataSource();
+  await ensureSchemaInitialized();
+  if (seedIfEmpty) {
+    const { rows } = await query('SELECT COUNT(*)::int AS count FROM users');
+    if (rows[0].count === 0) {
+      const { seed } = require('../db/seed');
+      await seed();
+    }
+  }
+}
+
+async function withTransaction(callback) {
+  const runner = AppDataSource.createQueryRunner();
+  await runner.connect();
+  try {
+    await runner.startTransaction();
+    const result = await callback({
+      query: async (sql, parameters) => toPgResult(await runner.query(sql, parameters, true)),
+    });
+    await runner.commitTransaction();
+    return result;
+  } catch (error) {
+    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    throw error;
+  } finally {
+    await runner.release();
   }
 }
 
 module.exports = {
-  pool,
-  query: (text, params) => pool.query(text, params),
+  AppDataSource,
+  initializeDataSource,
+  ensureSchemaInitialized,
+  initializeDatabase,
+  query,
   withTransaction,
+  closeDataSource: () => (AppDataSource.isInitialized ? AppDataSource.destroy() : Promise.resolve()),
 };

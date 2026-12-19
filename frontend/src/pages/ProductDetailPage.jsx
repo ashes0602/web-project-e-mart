@@ -1,3 +1,4 @@
+import { assetUrl } from '../api/client';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle, Heart, ShoppingBag, Star, Store, Zap } from 'lucide-react';
@@ -109,7 +110,7 @@ export default function ProductDetailPage() {
         <div className="card" style={{ padding: 16 }}>
           <div style={{ aspectRatio: '4/3', borderRadius: 10, overflow: 'hidden', background: '#f1f5f9', marginBottom: 12 }}>
             <img
-              src={selectedImage || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80'}
+              src={assetUrl(selectedImage || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80')}
               alt={product.title}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
@@ -119,7 +120,7 @@ export default function ProductDetailPage() {
               {product.images.map((img) => (
                 <img
                   key={img.id}
-                  src={img.image_url}
+                  src={assetUrl(img.image_url)}
                   alt={img.alt_text || product.title}
                   onClick={() => setSelectedImage(img.image_url)}
                   style={{

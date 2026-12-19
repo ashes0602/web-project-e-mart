@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { Send, X } from 'lucide-react';
-import { apiFetch, getToken } from '../../api/client';
+import { apiFetch, getToken, SOCKET_URL } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 export default function OrderChatDrawer({ vendorOrder, onClose }) {
@@ -19,7 +19,7 @@ export default function OrderChatDrawer({ vendorOrder, onClose }) {
       .then((res) => setMessages(res.data || []))
       .catch(() => {});
 
-    const socket = io('/', {
+    const socket = io(SOCKET_URL, {
       auth: { token: getToken() },
       transports: ['websocket', 'polling'],
     });
@@ -75,7 +75,7 @@ export default function OrderChatDrawer({ vendorOrder, onClose }) {
           <div>
             <h3 className="card-title">Order Support Chat</h3>
             <div style={{ fontSize: '0.8rem', color: 'var(--ink-subtle)' }}>
-              {vendorOrder.sub_order_number} •{' '}
+              {vendorOrder.sub_order_number} â€¢{' '}
               <span style={{ color: connected ? 'var(--success)' : 'var(--warning)', fontWeight: 600 }}>
                 {connected ? 'Live Socket Connected' : 'REST Sync'}
               </span>

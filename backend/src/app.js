@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
+const { initializeDatabase } = require('./config/db');
 const { UPLOAD_ROOT } = require('./config/upload');
 const apiRoutes = require('./routes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
@@ -23,6 +24,9 @@ app.use(
 );
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  initializeDatabase().then(() => next(), next);
+});
 app.use(morgan('dev'));
 
 app.use(

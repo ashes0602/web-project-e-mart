@@ -1,10 +1,13 @@
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
 const multer = require('multer');
 const { AppError } = require('../middleware/errorHandler');
 
-const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
+const UPLOAD_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'marketsphere-uploads')
+  : path.resolve(__dirname, '../../uploads');
 if (!fs.existsSync(UPLOAD_ROOT)) {
   fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
 }
