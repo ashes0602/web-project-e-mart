@@ -26,7 +26,7 @@ export default function Footer() {
             MarketSphere
           </div>
           <div style={{ fontSize: '0.85rem', marginTop: 4, color: '#94a3b8' }}>
-            Multi-Vendor E-Commerce & Order Fulfilment Platform • Group 5 (PERN Stack 5A)
+            Multi-Vendor E-Commerce & Order Fulfilment Platform
           </div>
         </div>
         <div style={{ display: 'flex', gap: 18, fontSize: '0.86rem' }}>

@@ -2,7 +2,7 @@ import { assetUrl } from '../api/client';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Sparkles, Store, Truck, Zap } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, formatPKR } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/product/ProductCard';
 import FlashSaleCountdown from '../components/product/FlashSaleCountdown';
@@ -166,10 +166,10 @@ export default function HomePage() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
                           <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#d97706' }}>
-                            ${Number(item.flash_price).toFixed(2)}
+                            {formatPKR(item.flash_price)}
                           </span>
                           <span style={{ fontSize: '0.82rem', textDecoration: 'line-through', color: 'var(--ink-subtle)' }}>
-                            ${Number(item.regular_price).toFixed(2)}
+                            {formatPKR(item.regular_price)}
                           </span>
                         </div>
                         <div style={{ marginTop: 8 }}>

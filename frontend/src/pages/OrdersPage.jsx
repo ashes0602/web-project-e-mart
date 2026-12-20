@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, FileText, MessageSquare, RotateCcw, Truck, XCircle } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, formatPKR } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
@@ -107,7 +107,7 @@ export default function OrdersPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <strong style={{ fontSize: '1.1rem' }}>${Number(order.total_amount).toFixed(2)}</strong>
+                  <strong style={{ fontSize: '1.1rem' }}>{formatPKR(order.total_amount)}</strong>
                   <Link to={`/invoices/${order.id}`} className="btn btn-secondary btn-sm">
                     <FileText size={14} /> Invoice
                   </Link>
@@ -172,7 +172,7 @@ export default function OrdersPage() {
                           <span>
                             {item.product_title} ({item.variant_name}, SKU: {item.sku}) × {item.quantity}
                           </span>
-                          <strong>${Number(item.line_total).toFixed(2)}</strong>
+                          <strong>{formatPKR(item.line_total)}</strong>
                         </div>
                       ))}
 

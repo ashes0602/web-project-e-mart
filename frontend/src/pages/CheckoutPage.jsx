@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, CreditCard, Lock, ShieldCheck, Truck } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, formatPKR } from '../api/client';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 
@@ -74,7 +74,7 @@ export default function CheckoutPage() {
         body: { code: couponCode.trim() },
       });
       setAppliedCoupon(res.data);
-      showToast(`Coupon ${res.data.coupon.code} applied (-$${res.data.discountAmount.toFixed(2)})`, 'success');
+      showToast(`Coupon ${res.data.coupon.code} applied (-${formatPKR(res.data.discountAmount)})`, 'success');
     } catch (err) {
       setAppliedCoupon(null);
       showToast(err.message, 'error');
@@ -225,9 +225,9 @@ export default function CheckoutPage() {
             </h3>
             <div className="grid grid-3">
               {[
-                { id: 'standard', label: 'Standard (3-5 days)', fee: cart.subtotal >= 250 ? 'FREE' : '$5.00' },
-                { id: 'express', label: 'Express (1-2 days)', fee: '$12.00' },
-                { id: 'same_day', label: 'Same-Day Courier', fee: '$20.00' },
+                { id: 'standard', label: 'Standard (3-5 days)', fee: cart.subtotal >= 250 ? 'FREE' : formatPKR(5) },
+                { id: 'express', label: 'Express (1-2 days)', fee: formatPKR(12) },
+                { id: 'same_day', label: 'Same-Day Courier', fee: formatPKR(20) },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -304,7 +304,7 @@ export default function CheckoutPage() {
                 <span>
                   {item.product_title} × {item.quantity}
                 </span>
-                <strong>${Number(item.line_total).toFixed(2)}</strong>
+                <strong>{formatPKR(item.line_total)}</strong>
               </div>
             ))}
           </div>
@@ -324,21 +324,21 @@ export default function CheckoutPage() {
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Subtotal</span>
-              <span>${Number(cart.subtotal).toFixed(2)}</span>
+              <span>{formatPKR(cart.subtotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Shipping ({deliveryOption})</span>
-              <span>${shippingFee.toFixed(2)}</span>
+              <span>{formatPKR(shippingFee)}</span>
             </div>
             {discount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--success)' }}>
                 <span>Discount ({appliedCoupon?.coupon?.code})</span>
-                <span>-${discount.toFixed(2)}</span>
+                <span>-{formatPKR(discount)}</span>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
               <span>Total</span>
-              <span>${total.toFixed(2)}</span>
+              <span>{formatPKR(total)}</span>
             </div>
           </div>
 
@@ -348,7 +348,7 @@ export default function CheckoutPage() {
             disabled={submitting}
             onClick={handlePlaceOrder}
           >
-            <Lock size={15} /> {submitting ? 'Processing Payment...' : `Pay $${total.toFixed(2)} & Place Order`}
+            <Lock size={15} /> {submitting ? 'Processing Payment...' : `Pay ${formatPKR(total)} & Place Order`}
           </button>
 
           <div style={{ fontSize: '0.78rem', color: 'var(--ink-subtle)', marginTop: 10, display: 'flex', alignItems: 'center', gap: 6 }}>

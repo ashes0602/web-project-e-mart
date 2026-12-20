@@ -1,4 +1,4 @@
-import { assetUrl } from '../api/client';
+import { assetUrl, formatPKR } from '../api/client';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle, Heart, ShoppingBag, Star, Store, Zap } from 'lucide-react';
@@ -162,11 +162,11 @@ export default function ProductDetailPage() {
           <div style={{ padding: 14, background: 'var(--bg)', borderRadius: 10, marginBottom: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span style={{ fontSize: '1.9rem', fontWeight: 800 }}>
-                ${effectivePrice.toFixed(2)}
+                {formatPKR(effectivePrice)}
               </span>
               {(activeFlash || selectedVariant?.compare_at_price) && (
                 <span style={{ textDecoration: 'line-through', color: 'var(--ink-subtle)', fontSize: '1.05rem' }}>
-                  ${Number(activeFlash ? selectedVariant.price : selectedVariant.compare_at_price).toFixed(2)}
+                  {formatPKR(activeFlash ? selectedVariant.price : selectedVariant.compare_at_price)}
                 </span>
               )}
               {activeFlash && <FlashSaleCountdown endsAt={activeFlash.ends_at} />}
@@ -197,7 +197,7 @@ export default function ProductDetailPage() {
                       setQty(1);
                     }}
                   >
-                    {v.variant_name} — ${Number(v.active_flash_sale ? v.active_flash_sale.flash_price : v.price).toFixed(2)}
+                    {v.variant_name} — {formatPKR(v.active_flash_sale ? v.active_flash_sale.flash_price : v.price)}
                   </button>
                 );
               })}

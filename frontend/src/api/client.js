@@ -7,6 +7,15 @@ export const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL ||
   new URL(API_BASE, window.location.origin).origin;
 
+export function formatPKR(amount) {
+  return new Intl.NumberFormat('en-PK', {
+    style: 'currency',
+    currency: 'PKR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount) || 0);
+}
+
 export function assetUrl(path) {
   if (
     !path ||

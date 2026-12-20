@@ -1,4 +1,4 @@
-import { assetUrl } from '../../api/client';
+import { assetUrl, formatPKR } from '../../api/client';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Zap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -81,7 +81,7 @@ export default function ProductCard({ product }) {
         <div style={{ marginTop: 'auto', paddingTop: 8, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <div>
             <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--ink)' }}>
-              ${displayPrice.toFixed(2)}
+              {formatPKR(displayPrice)}
             </span>
             {flash && (
               <span
@@ -92,7 +92,7 @@ export default function ProductCard({ product }) {
                   textDecoration: 'line-through',
                 }}
               >
-                ${Number(product.min_price).toFixed(2)}
+                {formatPKR(product.min_price)}
               </span>
             )}
           </div>

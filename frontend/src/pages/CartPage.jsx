@@ -1,4 +1,4 @@
-import { assetUrl } from '../api/client';
+import { assetUrl, formatPKR } from '../api/client';
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -50,7 +50,7 @@ export default function CartPage() {
                     {item.variant_name} • SKU: {item.sku}
                   </div>
                   <div style={{ fontWeight: 700, marginTop: 4 }}>
-                    ${Number(item.effective_price).toFixed(2)}
+                    {formatPKR(item.effective_price)}
                     {item.active_flash_sale && (
                       <span className="badge badge-amber" style={{ marginLeft: 8 }}>
                         Flash Price
@@ -73,7 +73,7 @@ export default function CartPage() {
                   </button>
                 </div>
                 <div style={{ minWidth: 84, textAlign: 'right', fontWeight: 800 }}>
-                  ${Number(item.line_total).toFixed(2)}
+                  {formatPKR(item.line_total)}
                 </div>
               </div>
             ))}
@@ -83,7 +83,7 @@ export default function CartPage() {
             <h3 className="card-title" style={{ marginBottom: 14 }}>Order Summary</h3>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ color: 'var(--ink-muted)' }}>Subtotal</span>
-              <strong>${Number(cart.subtotal).toFixed(2)}</strong>
+              <strong>{formatPKR(cart.subtotal)}</strong>
             </div>
             <div style={{ fontSize: '0.82rem', color: 'var(--ink-subtle)', marginBottom: 16 }}>
               Multi-vendor carts are automatically split into per-vendor shipments at checkout. Try promo code{' '}

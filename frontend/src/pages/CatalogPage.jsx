@@ -166,7 +166,7 @@ export default function CatalogPage() {
 
           <div className="grid grid-2" style={{ gap: 8 }}>
             <div className="field">
-              <label>Min $</label>
+              <label>Min PKR</label>
               <input
                 type="number"
                 className="input"
@@ -175,7 +175,7 @@ export default function CatalogPage() {
               />
             </div>
             <div className="field">
-              <label>Max $</label>
+              <label>Max PKR</label>
               <input
                 type="number"
                 className="input"

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Printer } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, formatPKR } from '../api/client';
 
 export default function InvoicePage() {
   const { orderId } = useParams();
@@ -70,8 +70,8 @@ export default function InvoicePage() {
                       <td><code>{item.sku}</code></td>
                       <td>{item.product_title} ({item.variant_name})</td>
                       <td>{item.quantity}</td>
-                      <td>${Number(item.unit_price).toFixed(2)}</td>
-                      <td><strong>${Number(item.line_total).toFixed(2)}</strong></td>
+                      <td>{formatPKR(item.unit_price)}</td>
+                      <td><strong>{formatPKR(item.line_total)}</strong></td>
                     </tr>
                   ))}
                 </tbody>
@@ -84,21 +84,21 @@ export default function InvoicePage() {
           <div style={{ width: 280, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Subtotal:</span>
-              <span>${Number(invoice.subtotal_amount).toFixed(2)}</span>
+              <span>{formatPKR(invoice.subtotal_amount)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Shipping ({invoice.delivery_option}):</span>
-              <span>${Number(invoice.shipping_fee).toFixed(2)}</span>
+              <span>{formatPKR(invoice.shipping_fee)}</span>
             </div>
             {Number(invoice.discount_amount) > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--success)' }}>
                 <span>Discount ({invoice.coupon_code}):</span>
-                <span>-${Number(invoice.discount_amount).toFixed(2)}</span>
+                <span>-{formatPKR(invoice.discount_amount)}</span>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
               <span>Grand Total:</span>
-              <span>${Number(invoice.total_amount).toFixed(2)}</span>
+              <span>{formatPKR(invoice.total_amount)}</span>
             </div>
           </div>
         </div>
